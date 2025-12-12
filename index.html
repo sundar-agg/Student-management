@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Management Dashboard</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      width: 90%;
+      margin: auto;
+      margin-top: 30px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    form {
+      background: white;
+      padding: 20px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    form input, form select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    form button {
+      width: 100%;
+      padding: 12px;
+      background: #0066ff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    form button:hover {
+      background: #0047b3;
+    }
+
+    .top-bar {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+
+    .top-bar input,
+    .top-bar select {
+      padding: 10px;
+      width: 33%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    table th, table td {
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+      text-align: left;
+    }
+
+    .action-btn {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      color: white;
+    }
+
+    .edit-btn { background: orange; }
+    .delete-btn { background: red; }
+  </style>
+
+</head>
+<body>
+
+  <div class="container">
+    <h1>Student Management Dashboard</h1>
+
+    <!-- FORM -->
+    <form id="studentForm">
+      <h2>Add / Edit Student</h2>
+      <input type="hidden" id="editIndex">
+
+      <input type="text" id="name" placeholder="Full Name" required>
+      <input type="number" id="roll" placeholder="Roll Number" required>
+      <input type="text" id="class" placeholder="Class / Year" required>
+      <input type="email" id="email" placeholder="Email" required>
+      <input type="text" id="phone" placeholder="Phone" required>
+
+      <select id="status" required>
+        <option value="" disabled selected>Status</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+
+      <button type="submit" id="submitBtn">Add Student</button>
+    </form>
+
+    <!-- SEARCH + FILTER -->
+    <div class="top-bar">
+      <input type="text" id="search" placeholder="Search by name, roll, email...">
+
+      <select id="statusFilter">
+        <option value="">All Status</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+
+      <select id="sortBy">
+        <option value="">Sort By</option>
+        <option value="nameAsc">Name A–Z</option>
+        <option value="nameDesc">Name Z–A</option>
+        <option value="rollAsc">Roll Asc</option>
+        <option value="rollDesc">Roll Desc</option>
+      </select>
+    </div>
+
+    <!-- TABLE -->
+    <table>
+      <thead>
+        <tr>
+          <th>Roll</th>
+          <th>Name</th>
+          <th>Class</th>
+          <th>Email</th>
+          <th>Phone</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="studentTableBody"></tbody>
+    </table>
+  </div>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    let students = JSON.parse(localStorage.getItem("students")) || [];
+
+    const form = document.getElementById("studentForm");
+    const tableBody = document.getElementById("studentTableBody");
+    const searchInput = document.getElementById("search");
+    const statusFilter = document.getElementById("statusFilter");
+    const sortBy = document.getElementById("sortBy");
+
+    function saveToLocal() {
+      localStorage.setItem("students", JSON.stringify(students));
+    }
+
+    function renderTable(list = students) {
+      tableBody.innerHTML = "";
+      list.forEach((s, index) => {
+        const row = `
+          <tr>
+            <td>${s.roll}</td>
+            <td>${s.name}</td>
+            <td>${s.class}</td>
+            <td>${s.email}</td>
+            <td>${s.phone}</td>
+            <td>${s.status}</td>
+            <td>
+              <button class="action-btn edit-btn" onclick="editStudent(${index})">Edit</button>
+              <button class="action-btn delete-btn" onclick="deleteStudent(${index})">Delete</button>
+            </td>
+          </tr>
+        `;
+        tableBody.innerHTML += row;
+      });
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById("name").value;
+      const roll = document.getElementById("roll").value;
+      const cls = document.getElementById("class").value;
+      const email = document.getElementById("email").value;
+      const phone = document.getElementById("phone").value;
+      const status = document.getElementById("status").value;
+      const editIndex = document.getElementById("editIndex").value;
+
+      const studentObj = { name, roll, class: cls, email, phone, status };
+
+      if (editIndex === "") {
+        students.push(studentObj);
+      } else {
+        students[editIndex] = studentObj;
+        document.getElementById("submitBtn").innerText = "Add Student";
+      }
+
+      saveToLocal();
+      renderTable();
+
+      form.reset();
+      document.getElementById("editIndex").value = "";
+    });
+
+    function deleteStudent(index) {
+      students.splice(index, 1);
+      saveToLocal();
+      renderTable();
+    }
+
+    function editStudent(index) {
+      const s = students[index];
+
+      document.getElementById("name").value = s.name;
+      document.getElementById("roll").value = s.roll;
+      document.getElementById("class").value = s.class;
+      document.getElementById("email").value = s.email;
+      document.getElementById("phone").value = s.phone;
+      document.getElementById("status").value = s.status;
+
+      document.getElementById("editIndex").value = index;
+      document.getElementById("submitBtn").innerText = "Update Student";
+    }
+
+    searchInput.addEventListener("input", () => {
+      const text = searchInput.value.toLowerCase();
+      const filtered = students.filter(s =>
+        s.name.toLowerCase().includes(text) ||
+        s.roll.includes(text) ||
+        s.email.toLowerCase().includes(text)
+      );
+      renderTable(filtered);
+    });
+
+    statusFilter.addEventListener("change", () => {
+      const value = statusFilter.value;
+      const filtered = value ? students.filter(s => s.status === value) : students;
+      renderTable(filtered);
+    });
+
+    sortBy.addEventListener("change", () => {
+      let sorted = [...students];
+
+      if (sortBy.value === "nameAsc") sorted.sort((a,b)=> a.name.localeCompare(b.name));
+      if (sortBy.value === "nameDesc") sorted.sort((a,b)=> b.name.localeCompare(a.name));
+      if (sortBy.value === "rollAsc") sorted.sort((a,b)=> a.roll - b.roll);
+      if (sortBy.value === "rollDesc") sorted.sort((a,b)=> b.roll - a.roll);
+
+      renderTable(sorted);
+    });
+
+    renderTable();
+  </script>
+
+</body>
+</html>
